@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>School Management System</title>
+
+<!-- ═══════════════════════════════════════════════════
+     CONFIG — သင်၏ Google Apps Script Web App URL ထည့်ပါ
+     ═══════════════════════════════════════════════════ -->
+<script>
+  // ⚠️  သင်၏ GAS Deployment URL ကို ဒီမှာ ထည့်ပါ
+  window.GAS_URL = "https://script.google.com/macros/s/AKfycbzfZENGzuFlqfq3_RDpwRESZMpWn_TshFlGu6I3AX6S3CbRlXbjmgqgJsiz5lrOTDxePA/exec";
+  
+  // google.script.run ကို fetch-based version နဲ့ အစားထိုး
+  window.google = {
+    script: {
+      run: new Proxy({}, {
+        get: function(_, fnName) {
+          return {
+            _success: null,
+            _failure: null,
+            withSuccessHandler: function(cb) { this._success = cb; return this; },
+            withFailureHandler: function(cb) { this._failure = cb; return this; },
+            // function call interceptor
+            apply: undefined,
+            // dynamic method calls via Proxy
+          };
+        }
+      })
+    }
+  };
+
+  // GAS function caller — fetch POST ကိုသုံး
+  window._gasCall = function(funcName, args) {
+    return new Promise(function(resolve, reject) {
+      var params = new URLSearchParams();
+      params.append('func', funcName);
+      params.append('args', JSON.stringify(args || []));
+      
+      fetch(window.GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+        redirect: 'follow'
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) { resolve(data); })
+      .catch(function(err) { reject(err); });
+    });
+  };
+
+  // call() helper ကို override လုပ် — app JS files မပြောင်းရ
+  window.call = function(funcName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return window._gasCall(funcName, args);
+  };
+</script>
+
+<style>
+/* ═══ Original CSS from index.html (unchanged) ═══ */
+*{margin:0;padding:0;box-sizing:border-box}:root{--p:#1e40af;--p2:#1e3a8a;--p3:#dbeafe;--ac:#f59e0b;--ok:#10b981;--er:#ef4444;--wa:#f97316;--bg:#f0f4ff;--ca:#fff;--bo:#e2e8f0;--tx:#1e293b;--mu:#64748b;--sw:240px;--mob:0}body{font-family:'Segoe UI',Myanmar3,Pyidaungsu,sans-serif;background:var(--bg);color:var(--tx)}
+#ls{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,var(--p2),var(--p))}.lb{background:#fff;border-radius:16px;padding:32px 28px;width:350px;box-shadow:0 20px 60px rgba(0,0,0,.3)}.lb h1{font-size:18px;font-weight:800;color:var(--p2);text-align:center;margin-bottom:4px}.rtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:#f1f5f9;border-radius:8px;padding:3px;margin-bottom:16px}.rtab{padding:5px;text-align:center;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600;color:var(--mu);transition:.15s;border:none;background:transparent;font-family:inherit}.rtab.on{background:#fff;color:var(--p);box-shadow:0 1px 3px rgba(0,0,0,.1)}.rhint{font-size:11px;background:#f8fafc;border:1px solid var(--bo);border-radius:6px;padding:8px;margin-bottom:14px;color:var(--mu)}
+#app{display:none;min-height:100vh}#sb{width:var(--sw);background:var(--p2);color:#fff;position:fixed;height:100vh;display:flex;flex-direction:column;z-index:100;overflow-y:auto}.slogo{padding:14px 14px 10px;border-bottom:1px solid #2d4a8a}.slogo h2{font-size:13px;font-weight:700;color:#fff}.slogo p{font-size:10px;color:#93c5fd;margin-top:2px}.uinfo{margin-top:8px;background:rgba(255,255,255,.1);border-radius:6px;padding:5px 8px;font-size:11px;display:flex;align-items:center;gap:6px}.ubadge{background:var(--ac);color:#fff;padding:1px 6px;border-radius:10px;font-size:9px;font-weight:700}.notif-badge{background:var(--er);color:#fff;border-radius:10px;padding:1px 5px;font-size:9px;font-weight:700;min-width:16px;text-align:center}nav{flex:1;padding:5px 0}.nsec{padding:9px 14px 3px;font-size:9px;color:#60a5fa;text-transform:uppercase;letter-spacing:.8px;font-weight:700}.ni{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;cursor:pointer;border-left:3px solid transparent;font-size:12px;color:#cbd5e1;transition:.15s}.ni:hover{background:rgba(255,255,255,.08);color:#fff}.ni.on{background:rgba(255,255,255,.12);border-left-color:var(--ac);color:#fff}.ni-l{display:flex;align-items:center;gap:8px}.ni-ico{width:16px;text-align:center;font-size:14px}.sfooter{padding:10px 14px;font-size:10px;color:#475569;border-top:1px solid #2d4a8a;display:flex;align-items:center;justify-content:space-between}.btn-out-sm{background:rgba(255,255,255,.1);border:none;color:#93c5fd;padding:3px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-family:inherit}
+#mn{margin-left:var(--sw);display:flex;flex-direction:column;min-height:100vh}#tb{background:var(--ca);border-bottom:1px solid var(--bo);padding:0 18px;height:50px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:50}#tb h1{font-size:14px;font-weight:700;flex:1;color:var(--p2)}.sw{display:flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--bo);border-radius:6px;padding:4px 9px;width:180px}.sw input{border:none;background:none;outline:none;font-size:12px;width:100%;font-family:inherit}.tdbadge{font-size:10px;background:#f8fafc;border:1px solid var(--bo);border-radius:4px;padding:3px 8px;color:var(--mu)}
+#ct{padding:18px;flex:1}.pg{display:none}.pg.on{display:block}.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}.sc{background:var(--ca);border-radius:9px;padding:13px;border-left:4px solid;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:.15s}.sc:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.12)}.scb{border-color:#3b82f6}.scg{border-color:var(--ok)}.sco{border-color:var(--wa)}.scr{border-color:var(--er)}.scp{border-color:#8b5cf6}.sc .lb2{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}.sc .vl{font-size:24px;font-weight:800}.sc .sb{font-size:10px;color:var(--mu);margin-top:2px}
+.cd{background:var(--ca);border-radius:9px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}.cdh{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.cdt{font-size:13px;font-weight:700;color:var(--p2)}.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tw{overflow-x:auto;border-radius:7px;border:1px solid var(--bo)}table{width:100%;border-collapse:collapse;font-size:11.5px}th{background:#f8fafc;padding:7px 9px;text-align:left;font-weight:600;color:var(--mu);border-bottom:1px solid var(--bo);white-space:nowrap}td{padding:6px 9px;border-bottom:1px solid #f1f5f9;vertical-align:middle}tr:last-child td{border-bottom:none}tr:hover td{background:#f8fafc}
+.bge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10.5px;font-weight:600}.bg{background:#d1fae5;color:#065f46}.br{background:#fee2e2;color:#991b1b}.bb{background:#dbeafe;color:#1e40af}.bo2{background:#ffedd5;color:#9a3412}.bgy{background:#f1f5f9;color:#475569}.bpu{background:#ede9fe;color:#5b21b6}.byw{background:#fef9c3;color:#854d0e}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:.15s}.bp{background:var(--p);color:#fff}.bp:hover{background:#2563eb}.bok{background:var(--ok);color:#fff}.ber{background:var(--er);color:#fff}.bou{background:transparent;color:var(--p);border:1.5px solid var(--p)}.bsm{padding:3px 8px;font-size:11px}.bi{padding:4px;border-radius:5px;background:transparent;border:1px solid var(--bo);cursor:pointer;font-size:13px;transition:.15s}
+.fg{display:flex;flex-direction:column;gap:3px}.fl{font-size:11px;font-weight:600;color:var(--mu)}.fi{padding:6px 9px;border:1.5px solid var(--bo);border-radius:6px;font-size:12.5px;outline:none;font-family:inherit;transition:.15s}.fi:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.1)}.fi-full{grid-column:1/-1}.fsec{font-size:11px;font-weight:700;color:var(--p);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--bo);grid-column:1/-1}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:12px}.ov.on{display:flex}.mo{background:var(--ca);border-radius:11px;width:100%;max-width:600px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column}.molg{max-width:780px}.moh{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--bo)}.mot{font-size:13px;font-weight:700;color:var(--p2)}.mob{padding:16px;overflow-y:auto;flex:1}.mof{padding:10px 16px;border-top:1px solid var(--bo);display:flex;gap:7px;justify-content:flex-end}
+.tabs{display:flex;gap:3px;background:#f1f5f9;border-radius:7px;padding:3px;margin-bottom:12px}.tab{flex:1;padding:5px;border-radius:5px;border:none;background:transparent;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--mu);transition:.15s}.tab.on{background:#fff;color:var(--p);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.arow{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:6px;margin-bottom:3px;background:#f8fafc;border:1px solid var(--bo);flex-wrap:wrap}.arow .aphoto{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden}.aname{flex:1;min-width:80px;font-size:12.5px;font-weight:600}.asid{font-size:10.5px;color:var(--mu);width:55px;flex-shrink:0}.agrade{font-size:10.5px;width:55px;flex-shrink:0}.aradio{display:flex;gap:3px}.aradio label{display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;padding:3px 7px;border-radius:4px;border:1px solid var(--bo);transition:.1s;user-select:none}.aradio input[type=radio]{display:none}.sel-present{background:#d1fae5;border-color:var(--ok);color:#065f46;font-weight:700}.sel-leave{background:#fef9c3;border-color:#ca8a04;color:#854d0e;font-weight:700}.sel-absent{background:#fee2e2;border-color:var(--er);color:#991b1b;font-weight:700}.anote{width:90px;padding:3px 5px;border:1px solid var(--bo);border-radius:4px;font-size:11px;font-family:inherit}
+.tt-grid{overflow-x:auto}.tt-tbl{border-collapse:collapse;font-size:11px;min-width:600px;width:100%}.tt-tbl th{background:var(--p2);color:#fff;padding:7px;text-align:center;border:1px solid var(--p)}.tt-tbl td{padding:5px 7px;border:1px solid var(--bo);text-align:center;vertical-align:middle;cursor:pointer;transition:.1s}.tt-tbl td:hover{background:#f0f4ff}.tt-tbl td.filled{background:#dbeafe;color:var(--p2);font-weight:600}
+.ncard{background:var(--ca);border-radius:8px;border:1px solid var(--bo);padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:.1s}.ncard:hover{border-color:#93c5fd;background:#f8faff}.ncard.unread{border-left:3px solid var(--p);background:#f0f7ff}.ncard .ntitle{font-size:13px;font-weight:700;color:var(--tx);margin-bottom:3px}.ncard .nmsg{font-size:12px;color:var(--mu);line-height:1.4}.ncard .nmeta{font-size:10.5px;color:#94a3b8;margin-top:5px;display:flex;gap:8px;align-items:center}.npri-high{color:var(--er);font-weight:700}
+.rc{background:#fff;border:2px solid var(--p2);border-radius:6px;padding:16px;font-size:12px}.rch{text-align:center;border-bottom:2px solid var(--p2);padding-bottom:8px;margin-bottom:10px}.rch h2{font-size:14px;font-weight:800;color:var(--p2)}.rcinfo{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;font-size:11.5px}.ri{display:flex;gap:4px}.rl{color:var(--mu);min-width:85px;font-weight:600}.rct{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}.rct th{background:var(--p2);color:#fff;padding:5px 6px;text-align:center;border:1px solid var(--p)}.rct td{padding:4px 6px;border:1px solid var(--bo);text-align:center}.rcsig{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;text-align:center;font-size:11px}.sigline{border-top:1px solid var(--tx);margin-top:26px;padding-top:3px}
+.idc{width:310px;border:2px solid var(--p2);border-radius:9px;overflow:hidden;background:#fff}.idch{background:var(--p2);color:#fff;padding:8px 11px;text-align:center}.idch h3{font-size:12px;font-weight:700}.idcb{padding:10px 11px;display:flex;gap:9px}.idcphoto{width:60px;height:78px;border-radius:5px;object-fit:cover;flex-shrink:0;border:1px solid var(--bo);background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden}.idcinfo p{margin-bottom:4px;line-height:1.3}.idcinfo .ifl{display:block;color:var(--mu);font-size:9px}.idcinfo .ifv{font-weight:700;color:var(--tx);font-size:11px}.idcft{background:#f8fafc;border-top:1px solid var(--bo);padding:6px 11px;display:flex;justify-content:space-between;align-items:center}.idcnum{background:var(--p2);color:#fff;padding:2px 9px;border-radius:4px;font-weight:700;font-size:12px}
+.barchart{display:flex;flex-direction:column;gap:5px}.barrow{display:flex;align-items:center;gap:6px;font-size:11px}.barlbl{width:58px;text-align:right;color:var(--mu);flex-shrink:0;font-size:10px}.bartrk{flex:1;background:#f1f5f9;border-radius:3px;height:16px;overflow:hidden}.barfil{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:5px;font-size:10px;font-weight:600;color:#fff;transition:.4s}
+.empty{text-align:center;padding:28px 14px;color:var(--mu)}.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:140px;gap:9px;color:var(--mu)}.spin{display:inline-block;width:22px;height:22px;border:3px solid var(--bo);border-top-color:var(--p);border-radius:50%;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:18px;right:18px;background:#1e293b;color:#fff;padding:8px 14px;border-radius:7px;font-size:12px;z-index:999;transform:translateY(100px);transition:.3s;display:flex;align-items:center;gap:6px;max-width:300px}.toast.on{transform:translateY(0)}.tok{border-left:3px solid var(--ok)}.ter{border-left:3px solid var(--er)}
+code{font-size:10.5px;background:#f1f5f9;padding:1px 4px;border-radius:3px}
+@media print{#sb,#tb,.noprint{display:none!important}#mn{margin:0}#ct{padding:0}.cd{box-shadow:none}}
+@media(max-width:768px){:root{--sw:280px}#sb{transform:translateX(-100%);transition:transform .28s ease;z-index:300}#sb.mob-open{transform:translateX(0);box-shadow:4px 0 20px rgba(0,0,0,.4)}#sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:299}#sb-overlay.show{display:block}#mn{margin-left:0!important}#tb{padding:0 10px!important}#ham-btn{display:flex!important}.sgrid{grid-template-columns:repeat(2,1fr)!important}.g2{grid-template-columns:1fr!important}.g3{grid-template-columns:1fr 1fr!important}.cd{padding:12px!important}.sw{width:140px!important}.mo{max-width:98vw!important}}
+@keyframes wsFadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes wsPop{0%{transform:scale(0)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes wsPulse{0%,100%{transform:scale(1);opacity:0.6}50%{transform:scale(1.15);opacity:0.9}}
+#ws-emoji{animation:wsPop 0.6s cubic-bezier(.36,.07,.19,.97) 0.2s both}
+#ws-inner{animation:wsFadeUp 0.7s ease 0.4s both}
+
+/* Capacitor/Mobile specific */
+body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.btn, .bi, .tab, .ni { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { font-size: 16px !important; } /* prevent iOS zoom */
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="ls"><div class="lb">
+  <div style="text-align:center;font-size:32px;margin-bottom:6px">🏫</div>
+  <h1>ကျောင်း စီမံခန့်ခွဲမှု စနစ်</h1>
+  <p style="font-size:11px;color:var(--mu);text-align:center;margin-bottom:16px">School Management System</p>
+  <div class="rtabs">
+    <button class="rtab on" onclick="setRHint('admin')">Admin</button>
+    <button class="rtab" onclick="setRHint('teacher')">Teacher</button>
+    <button class="rtab" onclick="setRHint('parent')">Parent</button>
+    <button class="rtab" onclick="setRHint('student')">Student</button>
+  </div>
+  <div class="rhint" id="rhint"><strong>Admin:</strong> admin / admin123</div>
+  <div style="display:flex;flex-direction:column;gap:9px">
+    <div class="fg"><label class="fl">Username</label><input class="fi" id="lu" placeholder="username" autocomplete="username"/></div>
+    <div class="fg"><label class="fl">Password</label><input class="fi" type="password" id="lp" placeholder="password" autocomplete="current-password"/></div>
+    <button class="btn bp" style="width:100%;justify-content:center;padding:9px" onclick="doLogin()" id="lbtn">🔐 ဝင်ရောက်မည်</button>
+    <div id="lerr" style="color:var(--er);font-size:11px;text-align:center;min-height:14px"></div>
+  </div>
+</div></div>
+
+<!-- APP SHELL -->
+<div id="app">
+<div id="sb-overlay" onclick="closeSidebar()"></div>
+<div id="sb">
+  <div class="slogo" style="position:relative">
+    <button onclick="refreshApp()" style="position:absolute;top:6px;right:6px;background:rgba(255,255,255,0.18);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">↻</button>
+    <h2>🏫 ကျောင်း စီမံ</h2>
+    <p>School Management System</p>
+    <div class="uinfo" id="uinfo">—</div>
+  </div>
+  <nav id="mainnav"></nav>
+  <div class="sfooter">
+    <span style="font-size:10px">2026</span>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button class="btn-out-sm" id="rm-btn" style="display:none" onclick="openRoleManager()">🔒</button>
+      <button class="btn-out-sm" onclick="logout()">ထွက်</button>
+    </div>
+  </div>
+</div>
+
+<div id="mn">
+  <div id="tb">
+    <button id="ham-btn" onclick="toggleSidebar()" style="display:none;align-items:center;justify-content:center;width:36px;height:36px;border-radius:7px;border:none;background:var(--p);color:#fff;font-size:20px;cursor:pointer;flex-shrink:0">☰</button>
+    <h1 id="ptitle">Dashboard</h1>
+    <div id="tdaybadge" class="tdbadge noprint">📅 —</div>
+    <select id="year-sel" class="tdbadge noprint" style="cursor:pointer;font-family:inherit;font-size:11px;border:1px solid var(--bo);border-radius:5px;padding:3px 7px;background:var(--ca)" onchange="changeYear(this.value)"><option>2026</option></select>
+    <div class="sw noprint"><span>🔍</span><input id="gsearch" placeholder="ကျောင်းသား ရှာ..." oninput="gSearch(this.value)"/></div>
+  </div>
+
+  <div id="ct">
+    <!-- All page divs from original index.html -->
+    <div id="pg-dashboard" class="pg">
+      <div class="sgrid">
+        <div class="sc scb"><div class="lb2">ကျောင်းသား</div><div class="vl" id="d-total">—</div><div class="sb">စုစုပေါင်း</div></div>
+        <div class="sc scg"><div class="lb2">ဆရာ/ဆရာမ</div><div class="vl" id="d-tch">—</div><div class="sb">Active</div></div>
+        <div class="sc scp" id="d-sp-card" style="cursor:pointer" onclick="showTodayAtt('students')">
+          <div class="lb2">ကျောင်းသားမှ <span style="font-size:9px;color:#93c5fd">ကြည့်ရန် ▶</span></div>
+          <div class="vl" id="d-sp">—</div>
+          <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+            <span class="bge bg" id="d-sp-m" style="font-size:10px">ကျား: —</span>
+            <span class="bge bpu" id="d-sp-f" style="font-size:10px">မ: —</span>
+            <span class="bge byw" id="d-sp-l" style="font-size:10px">ခွင့်: —</span>
+            <span class="bge br" id="d-sp-a" style="font-size:10px">ပျက်: —</span>
+          </div>
+        </div>
+        <div class="sc scg" id="d-tp-card" style="cursor:pointer" onclick="showTodayAtt('teachers')">
+          <div class="lb2">ဆရာ/မ <span style="font-size:9px;color:#86efac">ကြည့်ရန် ▶</span></div>
+          <div class="vl" id="d-tp">—</div>
+        </div>
+        <div class="sc scg"><div class="lb2">Final အောင်</div><div class="vl" id="d-pass">—</div></div>
+        <div class="sc scr"><div class="lb2">Final ရှုံး</div><div class="vl" id="d-fail">—</div></div>
+        <div class="sc sco"><div class="lb2">တက်ရောက်မှုပျမ်းမျှ</div><div class="vl" id="d-att">—</div></div>
+      </div>
+      <div class="g2">
+        <div class="cd"><div class="cdh"><div class="cdt">📊 အတန်းလိုက်ကျောင်းသား</div></div><div id="d-bars" class="barchart"></div></div>
+        <div class="cd"><div class="cdh"><div class="cdt">⚡ အမြန်သွားရန်</div></div><div style="display:flex;flex-direction:column;gap:6px" id="d-quick"></div></div>
+      </div>
+    </div>
+
+    <div id="pg-stuatt" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">📅 ကျောင်းသားမှ တက်ရောက်မှု</div></div><div class="g3" style="margin-bottom:12px"><div class="fg"><label class="fl">နေ့စွဲ</label><input type="date" class="fi" id="sa-date"/></div><div class="fg"><label class="fl">အတန်း</label><select class="fi" id="sa-grade"><option value="ALL">အားလုံး</option><option value="KG">KG</option><option value="Grade 1">Grade 1</option><option value="Grade 2">Grade 2</option><option value="Grade 3">Grade 3</option><option value="Grade 4">Grade 4</option><option value="Grade 5">Grade 5</option><option value="Grade 6">Grade 6</option><option value="Grade 7">Grade 7</option><option value="Grade 8">Grade 8</option><option value="Grade 9">Grade 9</option></select></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bp" onclick="loadStuRoll()">📋 Roll Call ဖွင့်</button></div></div></div><div id="stu-roll-area"></div></div>
+
+    <div id="pg-tchatt" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">📅 ဆရာ/ဆရာမ တက်ရောက်မှု</div></div><div class="g2" style="margin-bottom:12px"><div class="fg"><label class="fl">နေ့စွဲ</label><input type="date" class="fi" id="ta-date"/></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bp" onclick="loadTchRoll()">📋 Roll Call ဖွင့်</button></div></div></div><div id="tch-roll-area"></div></div>
+
+    <div id="pg-students" class="pg"><div class="cd noprint" id="std-search-panel"><div class="cdh"><div class="cdt">🔎 ကျောင်းသားမှ Filter</div><button class="btn bp bsm" id="btn-adds" onclick="openAddStudent()">➕ ထည့်</button></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:10px"><div class="fg"><label class="fl">အမည်/ID</label><input class="fi" id="std-q" placeholder="ရှာမည်..." oninput="filterStudents()"/></div><div class="fg"><label class="fl">အတန်း</label><select class="fi" id="std-gf" onchange="filterStudents()"><option value="ALL">အားလုံး</option><option value="KG">KG</option><option value="Grade 1">Grade 1</option><option value="Grade 2">Grade 2</option><option value="Grade 3">Grade 3</option><option value="Grade 4">Grade 4</option><option value="Grade 5">Grade 5</option><option value="Grade 6">Grade 6</option><option value="Grade 7">Grade 7</option><option value="Grade 8">Grade 8</option><option value="Grade 9">Grade 9</option></select></div><div class="fg"><label class="fl">ကျား/မ</label><select class="fi" id="std-gender" onchange="filterStudents()"><option value="ALL">အားလုံး</option><option value="ကျား">ကျား</option><option value="မ">မ</option></select></div><div class="fg"><label class="fl">အသက် (အငယ်)</label><input type="number" class="fi" id="std-age-min" min="0" max="20" oninput="filterStudents()"/></div><div class="fg"><label class="fl">အသက် (အကြီး)</label><input type="number" class="fi" id="std-age-max" min="0" max="20" oninput="filterStudents()"/></div><div class="fg"><label class="fl">မွေးနေ့ (မှ)</label><input type="date" class="fi" id="std-dob-from" onchange="filterStudents()"/></div><div class="fg"><label class="fl">မွေးနေ့ (မှ)</label><input type="date" class="fi" id="std-dob-to" onchange="filterStudents()"/></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bou bsm" onclick="clearStdFilter()">🔄 ရှင်းပါ</button></div></div><div id="std-filter-summary" style="font-size:11.5px;color:var(--mu);margin-bottom:6px"></div></div><div class="cd"><div id="std-tbl"></div></div></div>
+
+    <div id="pg-scores" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">📝 အမှတ်ထည့်သွင်း</div></div><div class="g3" style="margin-bottom:12px"><div class="fg"><label class="fl">ကျောင်းသားမှ ID</label><input class="fi" id="sc-sid" placeholder="KG-1"/></div><div class="fg"><label class="fl">စာမေးပွဲ</label><select class="fi" id="sc-exam"><option value="0">Exam 1</option><option value="1">Exam 2</option><option value="2">Exam 3</option><option value="3">Exam 4</option><option value="4">Final Exam</option></select></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bp" onclick="loadScForm()">📂 ဖွင့်</button></div></div></div><div id="sc-area"></div></div>
+
+    <div id="pg-matt" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📆 လစဉ်တက်ရောက်မှု</div></div><div class="g3" style="margin-bottom:12px"><div class="fg"><label class="fl">ကျောင်းသားမှ ID</label><input class="fi" id="ma-sid" placeholder="KG-1"/></div><div class="fg"><label class="fl">လ</label><select class="fi" id="ma-month"><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option><option>January</option><option>February</option><option>March</option></select></div><div class="fg"><label class="fl">တက်ရောက်မှ (20 နေ့)</label><input type="number" class="fi" id="ma-days" min="0" max="20"/></div></div><button class="btn bok" onclick="saveMonthlyAtt()">💾 သိမ်းဆည်း</button></div></div>
+
+    <div id="pg-timetable" class="pg"><div class="cd"><div class="cdh"><div class="cdt">🗓 အတန်းအချိန်စာရင်း</div><select class="fi" id="tt-grade-sel" onchange="loadTimetable()" style="width:120px;padding:4px 7px;font-size:11px"><option value="ALL">— ရွေး —</option><option value="KG">KG</option><option value="Grade 1">Grade 1</option><option value="Grade 2">Grade 2</option><option value="Grade 3">Grade 3</option><option value="Grade 4">Grade 4</option><option value="Grade 5">Grade 5</option><option value="Grade 6">Grade 6</option><option value="Grade 7">Grade 7</option><option value="Grade 8">Grade 8</option><option value="Grade 9">Grade 9</option></select></div><div id="tt-area"></div></div></div>
+
+    <div id="pg-tchsched" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📚 ဆရာ/ဆရာမ ကိုယ်ပိုင်အချိန်စာရင်း</div><div style="display:flex;gap:6px"><select class="fi" id="ts-tch-sel" onchange="loadTchSched()" style="width:150px;padding:4px 7px;font-size:11px"><option value="">— ဆရာ/မ ရွေး —</option></select><button class="btn bp bsm noprint" onclick="openAddTchSched()">➕ ထည့်</button></div></div><div id="ts-area"></div></div></div>
+
+    <div id="pg-rc" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">📋 ရမှတ်စာရင်း</div></div><div style="display:flex;gap:8px;align-items:flex-end"><div class="fg" style="flex:1"><label class="fl">ကျောင်းသားမှ ID</label><input class="fi" id="rc-sid" placeholder="KG-1"/></div><button class="btn bp" onclick="loadRC()">📄 ကြည့်မည်</button><button class="btn bou" onclick="window.print()">🖨️ Print</button></div></div><div id="rc-area"></div></div>
+
+    <div id="pg-idc" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">🪪 ကျောင်းသားကဒ်ပြား</div></div><div style="display:flex;gap:8px;align-items:flex-end"><div class="fg" style="flex:1"><label class="fl">ကျောင်းသားမှ ID</label><input class="fi" id="idc-sid" placeholder="KG-1"/></div><button class="btn bp" onclick="loadIDC()">🪪 ကြည့်မည်</button><button class="btn bou" onclick="window.print()">🖨️ Print</button></div></div><div id="idc-area" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px"></div></div>
+
+    <div id="pg-teachers" class="pg"><div class="cd"><div class="cdh"><div class="cdt">👩‍🏫 ဆရာ/ဆရာမစာရင်း</div><button class="btn bp bsm noprint" onclick="openAddTeacher()">➕ ထည့်</button></div><div id="tch-tbl"></div></div></div>
+
+    <div id="pg-workload" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📚 ဘာသာရပ်တာဝန်</div><button class="btn bp bsm noprint" onclick="openAddWL()">➕ ထည့်</button></div><div id="wl-tbl"></div></div></div>
+
+    <div id="pg-notif" class="pg">
+      <div class="cd noprint" id="notif-send-panel"><div class="cdh"><div class="cdt">📣 Notification ပို့</div></div><div class="g2" style="margin-bottom:10px"><div class="fg"><label class="fl">ခေါင်းစဉ်</label><input class="fi" id="nt-title" placeholder="Notification ခေါင်းစဉ်"/></div><div class="fg"><label class="fl">ပို့မည် Role</label><select class="fi" id="nt-role"><option value="all">အားလုံး</option><option value="teacher">ဆရာ/ဆရာမ</option><option value="parent">မိဘ</option><option value="student">ကျောင်းသားမှ</option><option value="admin">Admin</option></select></div><div class="fg fi-full"><label class="fl">မှာကြားချက်</label><textarea class="fi" id="nt-msg" rows="2" placeholder="Notification အကြောင်းအရာ..."></textarea></div><div class="fg"><label class="fl">အရေးပါမှု</label><select class="fi" id="nt-pri"><option value="normal">ပုံမှန်</option><option value="high">အရေးပါ🔴</option></select></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bp" onclick="sendNotif()">📣 ပို့မည်</button></div></div></div>
+      <div class="cd"><div class="cdh"><div class="cdt">📬 Notifications</div><button class="btn bou bsm" onclick="loadNotifs()">🔄 သစ်ဆင်း</button></div><div id="notif-list"></div></div>
+    </div>
+
+    <div id="pg-myprofile" class="pg"><div id="myprofile-area"></div></div>
+    <div id="pg-summary" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📈 ကျောင်းသားအနှစ်ချုပ်</div><button class="btn bou bsm noprint" onclick="window.print()">🖨️</button></div><div id="sum-content"></div></div></div>
+    <div id="pg-compare" class="pg"><div class="cd noprint"><div class="cdh"><div class="cdt">📊 နှစ်နှစ်ကြား ယှဉ်မှု</div></div><div class="g3" style="margin-bottom:12px"><div class="fg"><label class="fl">နှစ် ၁</label><select class="fi" id="cmp-y1"></select></div><div class="fg"><label class="fl">နှစ် ၂</label><select class="fi" id="cmp-y2"></select></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn bp" onclick="loadCompare()">📊 ယှဉ်မှုကြည့်</button></div></div></div><div id="cmp-area"></div></div>
+    <div id="pg-archive" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📁 နှစ်သစ်ဖွင့် / Archive</div></div><div style="background:#fef9c3;border:1px solid #ca8a04;border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px;color:#854d0e">⚠️ ဤလုပ်ဆောင်ချက်သည် ပညာသင်နှစ် sheet ကို archive ဆင်း blank sheets သစ်ဖန်တီးမည်</div><div class="g2" style="margin-bottom:12px"><div class="fg"><label class="fl">ပညာသင်နှစ်သစ်</label><input class="fi" id="new-year-input" placeholder="2027" maxlength="4"/></div><div class="fg" style="justify-content:flex-end;padding-top:18px"><button class="btn ber" onclick="doNewYear()">🗓 နှစ်သစ်ဖွင့်</button></div></div><div id="archive-list"></div></div></div>
+    <div id="pg-settings" class="pg"></div>
+    <div id="pg-duties" class="pg"><div class="cd"><div class="cdh"><div class="cdt">📋 ဆရာတာဝန်မှတ်တမ်း</div><button class="btn bp bsm noprint" onclick="openAddDuty()">➕ တာဝန်ထည့်</button></div><div class="g2" style="margin-bottom:12px"><div class="fg"><label class="fl">ဆရာ</label><select class="fi" id="duty-tch-filter" onchange="loadDuties()"><option value="">အားလုံး</option></select></div><div class="fg"><label class="fl">ရက်</label><input type="date" class="fi" id="duty-date-filter" onchange="loadDuties()"/></div></div><div id="duty-tbl"></div></div></div>
+    <div id="pg-committees" class="pg"><div class="cd"><div class="cdh"><div class="cdt">🏛️ ကော်မတီစာရင်း</div><button class="btn bp bsm noprint" onclick="openAddCommittee()">➕ ကော်မတီထည့်</button></div><div id="committee-list"></div></div></div>
+    <div id="pg-finance" class="pg"><div class="cd"><div class="cdh"><div class="cdt">💰 ငွေစာရင်းရှင်းတမ်း</div><button class="btn bp bsm" onclick="openAddFinanceGroup()">➕ စာရင်းအမည်ဖွင့်</button></div><div id="finance-group-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bo)"></div><div id="finance-body" style="min-height:200px"></div></div></div>
+  </div>
+</div>
+</div>
+
+<!-- MODALS (same as original) -->
+<div class="ov" id="m-fg"><div class="mo"><div class="moh"><div class="mot" id="m-fg-title">စာရင်းအမည်</div><button class="bi" onclick="closeM('m-fg')">✕</button></div><div class="mob"><input type="hidden" id="fg-id"/><div class="fg"><label class="fl">စာရင်းအမည်</label><input class="fi" id="fg-name"/></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-fg')">မသိမ်း</button><button class="btn bok" onclick="saveFinanceGroup()">💾 သိမ်း</button></div></div></div>
+<div class="ov" id="m-fi"><div class="mo molg"><div class="moh"><div class="mot" id="m-fi-title">ဝင်ငွေ ထည့်</div><button class="bi" onclick="closeM('m-fi')">✕</button></div><div class="mob"><input type="hidden" id="fi-id"/><input type="hidden" id="fi-gid"/><input type="hidden" id="fi-gname"/><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fg fi-full"><label class="fl">ဝင်ငွေ အကြောင်းအရာ</label><input class="fi" id="fi-title"/></div><div class="fg"><label class="fl">ပမာဏ (ကျပ်)</label><input type="number" class="fi" id="fi-amount" min="0"/></div><div class="fg"><label class="fl">ရက်စွဲ</label><input type="date" class="fi" id="fi-date"/></div><div class="fg fi-full"><label class="fl">မှတ်ချက်</label><input class="fi" id="fi-note"/></div></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-fi')">မသိမ်း</button><button class="btn bok" onclick="saveFinanceIncome()">💾 သိမ်းဆည်း</button></div></div></div>
+<div class="ov" id="m-fe"><div class="mo molg"><div class="moh"><div class="mot" id="m-fe-title">သုံးစွဲငွေ ထည့်</div><button class="bi" onclick="closeM('m-fe')">✕</button></div><div class="mob"><input type="hidden" id="fe-id"/><input type="hidden" id="fe-iid"/><input type="hidden" id="fe-gname"/><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fg fi-full"><label class="fl">အကြောင်းအရာ</label><input class="fi" id="fe-desc"/></div><div class="fg"><label class="fl">ပမာဏ (ကျပ်)</label><input type="number" class="fi" id="fe-amount" min="0"/></div><div class="fg"><label class="fl">ရက်စွဲ</label><input type="date" class="fi" id="fe-date"/></div><div class="fg fi-full"><label class="fl">မှတ်ချက်</label><input class="fi" id="fe-note"/></div></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-fe')">မသိမ်း</button><button class="btn bok" onclick="saveFinanceExpense()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-student"><div class="mo molg"><div class="moh"><div class="mot" id="m-std-title">ကျောင်းသားမှ ထည့်</div><button class="bi" onclick="closeM('m-student')">✕</button></div>
+<div class="mob">
+  <div class="tabs"><button class="tab on" onclick="stab(0)">အချက်အလက်</button><button class="tab" onclick="stab(1)">တက်ရောက်မှ</button></div>
+  <div id="stab0"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="fg"><label class="fl">ID</label><input class="fi" id="s-id" readonly/></div>
+    <div class="fg"><label class="fl">အမည်</label><input class="fi" id="s-name"/></div>
+    <div class="fg"><label class="fl">အတန်း</label><select class="fi" id="s-grade" onchange="autoSId()"><option value="">— ရွေး —</option><option>KG</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option></select></div>
+    <div class="fg"><label class="fl">ကျား/မ</label><select class="fi" id="s-gender"><option value="">—</option><option>ကျား</option><option>မ</option></select></div>
+    <div class="fg"><label class="fl">ဖခင် အမည်</label><input class="fi" id="s-father"/></div>
+    <div class="fg"><label class="fl">မိခင် အမည်</label><input class="fi" id="s-mother"/></div>
+    <div class="fg"><label class="fl">မွေးနေ့</label><input type="date" class="fi" id="s-dob"/></div>
+    <div class="fg"><label class="fl">ဖုန်းနံပါတ်</label><input class="fi" id="s-phone" type="tel"/></div>
+    <div class="fg fi-full"><label class="fl">နေရပ်</label><input class="fi" id="s-addr"/></div>
+    <div class="fg"><label class="fl">သွေးအမည်</label><input class="fi" id="s-blood" placeholder="O+"/></div>
+    <div class="fg"><label class="fl">ဓာတ်မတည့်မှု</label><input class="fi" id="s-allergy"/></div>
+    <div class="fg"><label class="fl">အရေးပေါ်ဆက်သွယ်</label><input class="fi" id="s-emg"/></div>
+    <div class="fg fi-full"><label class="fl">ဓာတ်ပုံ URL</label><input class="fi" id="s-photo" placeholder="https://..."/></div>
+    <div class="fg fi-full"><div id="student-photo-preview"></div></div>
+  </div></div>
+  <div id="stab1" style="display:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div class="fsec">လစဉ်တက်ရောက်မှ</div>
+    <div class="fg"><label class="fl">June</label><input type="number" class="fi" id="a-June" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">July</label><input type="number" class="fi" id="a-July" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">August</label><input type="number" class="fi" id="a-August" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">September</label><input type="number" class="fi" id="a-September" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">October</label><input type="number" class="fi" id="a-October" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">November</label><input type="number" class="fi" id="a-November" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">December</label><input type="number" class="fi" id="a-December" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">January</label><input type="number" class="fi" id="a-January" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">February</label><input type="number" class="fi" id="a-February" min="0" max="20"/></div>
+    <div class="fg"><label class="fl">March</label><input type="number" class="fi" id="a-March" min="0" max="20"/></div>
+  </div></div>
+</div>
+<div class="mof"><button class="btn bou" onclick="closeM('m-student')">မသိမ်း</button><button class="btn bok" id="save-std-btn" onclick="saveStudentData()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-teacher"><div class="mo molg"><div class="moh"><div class="mot" id="m-tch-title">ဆရာ/ဆရာမ ထည့်</div><button class="bi" onclick="closeM('m-teacher')">✕</button></div><div class="mob"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="hidden" id="t-id"/><div class="fg"><label class="fl">အမည်</label><input class="fi" id="t-name"/></div><div class="fg"><label class="fl">ရာထူး</label><input class="fi" id="t-pos"/></div><div class="fg"><label class="fl">ဖုန်းနံပါတ်</label><input class="fi" id="t-phone" type="tel"/></div><div class="fg"><label class="fl">နေရပ်</label><input class="fi" id="t-addr"/></div><div class="fg"><label class="fl">ပညာအရည်အချင်း</label><input class="fi" id="t-qual"/></div><div class="fg"><label class="fl">NRC</label><input class="fi" id="t-nrc"/></div><div class="fg"><label class="fl">ဌာနနဝင်ရောက်ရက်</label><input type="date" class="fi" id="t-dept-join"/></div><div class="fg"><label class="fl">ရာထူးဝင်ရောက်ရက်</label><input type="date" class="fi" id="t-pos-join"/></div><div class="fg"><label class="fl">ကျောင်းဝင်ရောက်ရက်</label><input type="date" class="fi" id="t-school-join"/></div><div class="fg"><label class="fl">ဝင်ရောက်ရောက်ရက် (Join Date)</label><input type="date" class="fi" id="t-join"/></div><div class="fg"><label class="fl">Status</label><select class="fi" id="t-status"><option>Active</option><option>Inactive</option></select></div><div class="fsec">သင်တန်းဆင်းစာရင်းမှ</div><div class="fg"><label class="fl">Training 1</label><input class="fi" id="t-tr1"/></div><div class="fg"><label class="fl">Training 2</label><input class="fi" id="t-tr2"/></div><div class="fg"><label class="fl">Training 3</label><input class="fi" id="t-tr3"/></div><div class="fg"><label class="fl">Training 4</label><input class="fi" id="t-tr4"/></div><div class="fg"><label class="fl">Training 5</label><input class="fi" id="t-tr5"/></div><div class="fg"><label class="fl">Training 6</label><input class="fi" id="t-tr6"/></div></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-teacher')">မသိမ်း</button><button class="btn bok" onclick="saveTchData()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-today-att"><div class="mo molg"><div class="moh"><div class="mot" id="m-today-att-title">ယနေ့ တက်ရောက်မှု</div><button class="bi" onclick="closeM('m-today-att')">✕</button></div><div class="mob"><div id="m-today-att-summary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div><div class="tabs" id="m-today-att-tabs"><button class="tab on" onclick="filterTodayAtt('တက်',this)">✅ တက်</button><button class="tab" onclick="filterTodayAtt('ခွင့်',this)">📋 ခွင့်</button><button class="tab" onclick="filterTodayAtt('ပျက်',this)">❌ ပျက်</button><button class="tab" onclick="filterTodayAtt('ALL',this)">📊 အားလုံး</button></div><div id="m-today-att-body"></div></div><div class="mof noprint"><button class="btn bou" onclick="closeM('m-today-att')">မသိမ်း</button></div></div></div>
+
+<div class="ov" id="m-wl"><div class="mo"><div class="moh"><div class="mot">ဘာသာရပ်တာဝန် ထည့်</div><button class="bi" onclick="closeM('m-wl')">✕</button></div><div class="mob"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="hidden" id="wl-id"/><div class="fg"><label class="fl">ဆရာ/ဆရာမ</label><select class="fi" id="wl-tch"></select></div><div class="fg"><label class="fl">အတန်း</label><select class="fi" id="wl-grade"><option>KG</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option></select></div><div class="fg"><label class="fl">ဘာသာရပ်</label><input class="fi" id="wl-sub"/></div><div class="fg"><label class="fl">နာရီ/ပတ်</label><input type="number" class="fi" id="wl-hp" min="1"/></div><input type="hidden" id="wl-tid"/><input type="hidden" id="wl-tname"/><input type="hidden" id="wl-hrs"/></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-wl')">မသိမ်း</button><button class="btn bok" onclick="saveWL()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-tsch"><div class="mo"><div class="moh"><div class="mot">ဆရာ/ဆရာမ အချိန်စာရင်း ထည့်</div><button class="bi" onclick="closeM('m-tsch')">✕</button></div><div class="mob"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="hidden" id="ts-id"/><input type="hidden" id="ts-tid"/><input type="hidden" id="ts-tname"/><div class="fg"><label class="fl">ဘာသာရပ်</label><input class="fi" id="ts-sub"/></div><div class="fg"><label class="fl">နေ့</label><select class="fi" id="ts-day"><option>တနင်္လာ</option><option>အင်္ဂါ</option><option>ဗုဒ္ဓဟူး</option><option>ကြာသပတေး</option><option>သောကြာ</option></select></div><div class="fg"><label class="fl">ကာလ</label><select class="fi" id="ts-per"></select></div><div class="fg"><label class="fl">အတန်း</label><select class="fi" id="ts-grade"><option>KG</option><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option></select></div><div class="fg"><label class="fl">အခန်း</label><input class="fi" id="ts-room"/></div><div class="fg"><label class="fl">မှတ်ချက်</label><input class="fi" id="ts-note"/></div></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-tsch')">မသိမ်း</button><button class="btn bok" onclick="saveTchSched()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-ttcell"><div class="mo"><div class="moh"><div class="mot" id="m-ttcell-title">အချိန်ဇယား ထည့်မည်</div><button class="bi" onclick="closeM('m-ttcell')">✕</button></div><div class="mob"><input type="hidden" id="ttc-grade"/><input type="hidden" id="ttc-day"/><input type="hidden" id="ttc-period"/><div style="display:grid;grid-template-columns:1fr;gap:10px"><div class="fg"><label class="fl">ဘာသာရပ်</label><input class="fi" id="ttc-sub"/></div><div class="fg"><label class="fl">ဆရာ/ဆရာမ</label><select class="fi" id="ttc-tch" onchange="var o=this.options[this.selectedIndex];document.getElementById('ttc-tid').value=o.value;document.getElementById('ttc-tname').value=o.text.split(' (')[0];"><option value="">— ရွေး —</option></select><input type="hidden" id="ttc-tid"/><input type="hidden" id="ttc-tname"/></div></div></div><div class="mof"><button class="btn ber bsm" onclick="clearTTCell()">🗑 ဖျက်</button><button class="btn bou" onclick="closeM('m-ttcell')">မသိမ်း</button><button class="btn bok" onclick="saveTTCell()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-duty"><div class="mo molg"><div class="moh"><div class="mot" id="m-duty-title">တာဝန်ထည့်</div><button class="bi" onclick="closeM('m-duty')">✕</button></div><div class="mob"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="hidden" id="duty-id"/><div class="fg"><label class="fl">ဆရာ/ဆရာမ</label><select class="fi" id="duty-teacher-sel"><option value="">— ရွေး —</option></select></div><div class="fg"><label class="fl">ရက်</label><input type="date" class="fi" id="d-date"/></div><div class="fg fi-full"><label class="fl">တာဝန်</label><input class="fi" id="d-task"/></div><div class="fg"><label class="fl">အချိန်</label><input class="fi" id="d-time" placeholder="8:00 AM"/></div><div class="fg"><label class="fl">တည်နေရာ</label><input class="fi" id="d-place"/></div><div class="fg fi-full"><label class="fl">မှတ်ချက်</label><input class="fi" id="d-note"/></div></div></div><div class="mof"><button class="btn bou" onclick="closeM('m-duty')">မသိမ်း</button><button class="btn bok" onclick="saveDuty()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-committee"><div class="mo molg"><div class="moh"><div class="mot" id="m-committee-title">ကော်မတီ</div><button class="bi" onclick="closeM('m-committee')">✕</button></div><div class="mob"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><input type="hidden" id="cmt-id"/><div class="fg fi-full"><label class="fl">ကော်မတီအမည်</label><input class="fi" id="cmt-name"/></div><div class="fg fi-full"><label class="fl">ရည်ရွယ်ချက်</label><input class="fi" id="cmt-purpose"/></div></div><div class="fsec">အဖွဲ့ဝင်မှ</div><div id="cmt-members-area"></div><button class="btn bou bsm" style="margin-top:6px" onclick="addCmtMemberRow()">➕ အဖွဲ့ဝင်ထည့်</button></div><div class="mof"><button class="btn bou" onclick="closeM('m-committee')">မသိမ်း</button><button class="btn bok" onclick="saveCommittee()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div class="ov" id="m-role-mgr"><div class="mo molg"><div class="moh"><div class="mot">🔒 Role မူလတန်း စီမံခန့်ခွဲမှု</div><button class="bi" onclick="closeM('m-role-mgr')">✕</button></div><div class="mob" id="rm-body" style="max-height:70vh;overflow-y:auto"></div><div class="mof"><button class="btn bou" onclick="closeM('m-role-mgr')">မသိမ်း</button><button class="btn bok" onclick="saveRoleManager()">💾 သိမ်းဆည်း</button></div></div></div>
+
+<div id="welcome-screen" style="display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;overflow:hidden">
+  <div id="ws-bg" style="position:absolute;inset:0;background:#1e3a5f"></div>
+  <div id="ws-circles" style="position:absolute;inset:0;overflow:hidden;pointer-events:none"></div>
+  <div id="ws-inner" style="position:relative;text-align:center;color:#fff;padding:40px;max-width:480px;width:100%">
+    <div id="ws-emoji" style="font-size:72px;line-height:1;margin-bottom:16px">🏫</div>
+    <div style="font-size:12px;opacity:0.6;letter-spacing:1.5px;margin-bottom:8px;text-transform:uppercase">School Management System</div>
+    <div id="ws-title" style="font-size:30px;font-weight:800;margin-bottom:8px"></div>
+    <div id="ws-name" style="font-size:17px;font-weight:600;opacity:0.95;margin-bottom:6px"></div>
+    <div id="ws-subtitle" style="font-size:13px;opacity:0.75;margin-bottom:4px"></div>
+    <div id="ws-note" style="font-size:12px;opacity:0.55"></div>
+    <div style="margin-top:28px;background:rgba(255,255,255,0.2);border-radius:99px;height:3px;overflow:hidden;width:220px;margin-left:auto;margin-right:auto">
+      <div id="ws-progress" style="height:100%;background:#fff;border-radius:99px;width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Inject original JS files (unchanged logic) -->
+<script src="js/app1.js"></script>
+<script src="js/app2.js"></script>
+<script src="js/app3.js"></script>
+</body>
+</html>
