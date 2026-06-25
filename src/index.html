@@ -34,23 +34,32 @@
   };
 
   // GAS function caller — fetch POST ကိုသုံး
-  window._gasCall = function(funcName, args) {
-    return new Promise(function(resolve, reject) {
-      var params = new URLSearchParams();
-      params.append('func', funcName);
-      params.append('args', JSON.stringify(args || []));
-      
-      fetch(window.GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: params.toString(),
-        redirect: 'follow'
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(data) { resolve(data); })
-      .catch(function(err) { reject(err); });
-    });
-  };
+window._gasCall = function(funcName, args) {
+  return new Promise(function(resolve, reject) {
+    var url = window.GAS_URL 
+      + '?func=' + encodeURIComponent(funcName)
+      + '&args=' + encodeURIComponent(JSON.stringify(args || []));
+    
+    var script = document.createElement('script');
+    var cbName = '_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    
+    url += '&callback=' + cbName;
+    
+    window[cbName] = function(data) {
+      delete window[cbName];
+      document.body.removeChild(script);
+      resolve(data);
+    };
+    
+    script.onerror = function() {
+      delete window[cbName];
+      reject(new Error('Network error'));
+    };
+    
+    script.src = url;
+    document.body.appendChild(script);
+  });
+};
 
   // call() helper ကို override လုပ် — app JS files မပြောင်းရ
   window.call = function(funcName) {
